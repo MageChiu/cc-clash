@@ -1,0 +1,456 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Profile",
+  "description": "The canonical profile. Frozen top-level keys (ARCHITECTURE.md §5).",
+  "type": "object",
+  "required": [
+    "meta",
+    "schema_version",
+    "sync"
+  ],
+  "properties": {
+    "dns": {
+      "default": {
+        "enabled": true,
+        "fake_ip_range": "198.18.0.0/16",
+        "mode": "fake-ip",
+        "servers": []
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/DnsConfig"
+        }
+      ]
+    },
+    "groups": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ProxyGroup"
+      }
+    },
+    "inbounds": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/InboundConfig"
+      }
+    },
+    "meta": {
+      "$ref": "#/definitions/ProfileMeta"
+    },
+    "nodes": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Node"
+      }
+    },
+    "rules": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Rule"
+      }
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0.0
+    },
+    "settings": {
+      "default": {
+        "allow_lan": false,
+        "log_level": "info",
+        "mode": "system_proxy"
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/GeneralSettings"
+        }
+      ]
+    },
+    "sync": {
+      "description": "Reserved sync metadata; present from day one (D9).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/SyncMeta"
+        }
+      ]
+    }
+  },
+  "definitions": {
+    "DataPathMode": {
+      "description": "Data path mode. Selected per-profile, expressible on every platform (D5).",
+      "oneOf": [
+        {
+          "description": "Local mixed listener + OS system proxy (desktop).",
+          "type": "string",
+          "enum": [
+            "system_proxy"
+          ]
+        },
+        {
+          "description": "IP-layer TUN / VPN using an fd from the platform host.",
+          "type": "string",
+          "enum": [
+            "tun"
+          ]
+        }
+      ]
+    },
+    "DnsConfig": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "mode"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "fake_ip_range": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mode": {
+          "$ref": "#/definitions/DnsMode"
+        },
+        "servers": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "DnsMode": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "fake-ip"
+      ]
+    },
+    "GeneralSettings": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "allow_lan": {
+          "description": "Whether to route LAN traffic directly.",
+          "default": true,
+          "type": "boolean"
+        },
+        "log_level": {
+          "description": "Log verbosity floor.",
+          "default": "",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/definitions/DataPathMode"
+        }
+      }
+    },
+    "GroupKind": {
+      "description": "Proxy group selection strategy.",
+      "type": "string",
+      "enum": [
+        "select",
+        "url-test",
+        "fallback",
+        "load-balance"
+      ]
+    },
+    "InboundConfig": {
+      "description": "A single inbound listener config.",
+      "oneOf": [
+        {
+          "description": "Combined HTTP + SOCKS listener.",
+          "type": "object",
+          "required": [
+            "mixed"
+          ],
+          "properties": {
+            "mixed": {
+              "type": "object",
+              "required": [
+                "listen",
+                "port"
+              ],
+              "properties": {
+                "listen": {
+                  "type": "string"
+                },
+                "port": {
+                  "type": "integer",
+                  "format": "uint16",
+                  "minimum": 0.0
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "http"
+          ],
+          "properties": {
+            "http": {
+              "type": "object",
+              "required": [
+                "listen",
+                "port"
+              ],
+              "properties": {
+                "listen": {
+                  "type": "string"
+                },
+                "port": {
+                  "type": "integer",
+                  "format": "uint16",
+                  "minimum": 0.0
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "socks"
+          ],
+          "properties": {
+            "socks": {
+              "type": "object",
+              "required": [
+                "listen",
+                "port"
+              ],
+              "properties": {
+                "listen": {
+                  "type": "string"
+                },
+                "port": {
+                  "type": "integer",
+                  "format": "uint16",
+                  "minimum": 0.0
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "description": "TUN stack; the fd is supplied at runtime by the platform host.",
+          "type": "object",
+          "required": [
+            "tun"
+          ],
+          "properties": {
+            "tun": {
+              "type": "object",
+              "required": [
+                "mtu"
+              ],
+              "properties": {
+                "mtu": {
+                  "type": "integer",
+                  "format": "uint32",
+                  "minimum": 0.0
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Node": {
+      "description": "A single proxy node. Protocol-specific fields live in `params`.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "port",
+        "server"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "description": "Outbound kind key, matched against the Outbound registry (e.g. \"ss\", \"vmess\").",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "description": "Protocol-specific parameters, kept open for forward compatibility.",
+          "default": {},
+          "type": "object",
+          "additionalProperties": true
+        },
+        "port": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0.0
+        },
+        "server": {
+          "type": "string"
+        }
+      }
+    },
+    "ProfileMeta": {
+      "type": "object",
+      "required": [
+        "created_at",
+        "id",
+        "name",
+        "source",
+        "updated_at"
+      ],
+      "properties": {
+        "created_at": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "description": "Origin, e.g. `subscription:<url>` or `local`.",
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        }
+      }
+    },
+    "ProxyGroup": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "members",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/GroupKind"
+        },
+        "members": {
+          "description": "Member node ids or nested group ids.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "test_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "required": [
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/RuleKind"
+        },
+        "target": {
+          "description": "Resolution target: node id, group id, or built-in (\"DIRECT\"/\"REJECT\").",
+          "type": "string"
+        },
+        "value": {
+          "description": "Matcher payload; empty for `Match` (default rule).",
+          "default": "",
+          "type": "string"
+        }
+      }
+    },
+    "RuleKind": {
+      "description": "Rule matcher type. `target` names a node id, group id, or built-in outbound.",
+      "type": "string",
+      "enum": [
+        "domain",
+        "domain-suffix",
+        "domain-keyword",
+        "ip-cidr",
+        "geo-ip",
+        "rule-set",
+        "match"
+      ]
+    },
+    "SyncMeta": {
+      "description": "Sync metadata embedded in every Profile.",
+      "type": "object",
+      "required": [
+        "device_id",
+        "origin",
+        "rev",
+        "updated_at"
+      ],
+      "properties": {
+        "device_id": {
+          "description": "Stable id of the device that produced this revision.",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where this profile revision originated.",
+          "allOf": [
+            {
+              "$ref": "#/definitions/SyncOrigin"
+            }
+          ]
+        },
+        "rev": {
+          "description": "Monotonic revision, incremented on each local edit.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "updated_at": {
+          "description": "Last local modification time (ms since epoch).",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        }
+      }
+    },
+    "SyncOrigin": {
+      "type": "string",
+      "enum": [
+        "local",
+        "remote",
+        "merged"
+      ]
+    }
+  }
+}

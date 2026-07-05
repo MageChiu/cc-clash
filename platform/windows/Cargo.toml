@@ -1,0 +1,31 @@
+[package]
+name = "cc-platform-windows"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+description = "Windows 11 Platform Adapter host: WinInet system proxy + wintun TUN (Phase 1 structural stub)."
+
+# NOTE: This crate is intentionally STANDALONE and is NOT a member of the
+# `rust/` Cargo workspace. It will be wired into the workspace (or a
+# Windows-only workspace) once the Windows CI runner lands, so cross-platform
+# `cargo` runs on non-Windows hosts stay green. Until then, versions are pinned
+# inline instead of inherited via `*.workspace = true`.
+
+[dependencies]
+cc-contracts = { path = "../../rust/crates/cc-contracts" }
+cc-platform-api = { path = "../../rust/crates/cc-platform-api" }
+async-trait = "0.1"
+
+# Real Win32 access (added when stub bodies are implemented):
+#   windows-sys = { version = "0.52", features = ["Win32_Networking_WinInet", "Win32_Foundation"] }
+#   wintun = "0.4"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+# windows-sys and wintun bindings go here so non-Windows builds stay clean.
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.clippy]
+all = "warn"

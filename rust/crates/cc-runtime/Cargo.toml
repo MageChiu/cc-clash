@@ -1,0 +1,15 @@
+[package]
+name = "cc-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Engine lifecycle: event bus, sequencing, task supervision."
+
+[dependencies]
+cc-contracts.workspace = true
+cc-telemetry.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

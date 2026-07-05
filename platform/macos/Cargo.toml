@@ -1,0 +1,44 @@
+# cc-platform-macos — macOS host implementation of the frozen Platform Adapter API.
+#
+# STANDALONE crate: intentionally NOT a member of the main `rust/` workspace.
+# It will be wired into CI (and possibly the workspace) when the macOS toolchain
+# lands on the build fleet. Declaring an empty `[workspace]` table makes this its
+# own workspace root so a stray `cargo` invocation here never rewrites the core
+# workspace's members.
+[workspace]
+
+[package]
+name = "cc-platform-macos"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+repository = "https://github.com/magechiu/cc-clash"
+description = "macOS Platform Adapter: SystemConfiguration proxy + NEPacketTunnelProvider TUN host."
+publish = false
+
+[dependencies]
+# Path deps into the frozen core surface. Kept as explicit relative paths because
+# this crate lives outside the `rust/` workspace root (platform/macos -> repo root
+# is two levels up).
+cc-contracts = { path = "../../rust/crates/cc-contracts" }
+cc-platform-api = { path = "../../rust/crates/cc-platform-api" }
+async-trait = "0.1"
+
+[dev-dependencies]
+# Only the async test harness; matches the core workspace's tokio feature set.
+tokio = { version = "1", features = ["rt", "macros"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Real macOS integration crates get enabled here once we implement live syscalls.
+# TODO(phase-2): add `system-configuration` (SCDynamicStore) and/or shell out to
+# `networksetup`; add `libc` for utun fd handling handed over by the extension.
+# system-configuration = "0.6"
+# libc = "0.2"
+
+[lints.rust]
+# Mirror the workspace posture: any real syscall path must opt into unsafe loudly.
+unsafe_code = "warn"
+
+[lints.clippy]
+all = "warn"

@@ -1,0 +1,14 @@
+[package]
+name = "cc-platform-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Frozen Platform Adapter API: what the core asks the OS host to do."
+
+[dependencies]
+cc-contracts.workspace = true
+async-trait.workspace = true
+
+[lints]
+workspace = true

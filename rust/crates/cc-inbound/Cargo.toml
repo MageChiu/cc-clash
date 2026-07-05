@@ -1,0 +1,14 @@
+[package]
+name = "cc-inbound"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Inbound listeners (mixed/HTTP/SOCKS) and TUN stack entry."
+
+[dependencies]
+cc-contracts.workspace = true
+async-trait.workspace = true
+
+[lints]
+workspace = true

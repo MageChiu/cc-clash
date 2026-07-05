@@ -1,0 +1,62 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/cc-contracts",
+    "crates/cc-core-api",
+    "crates/cc-platform-api",
+    "crates/cc-core",
+    "crates/cc-runtime",
+    "crates/cc-inbound",
+    "crates/cc-outbound",
+    "crates/cc-subscription",
+    "crates/cc-router",
+    "crates/cc-dns",
+    "crates/cc-health",
+    "crates/cc-diagnosis",
+    "crates/cc-telemetry",
+    "crates/cc-ffi",
+    "crates/cc-mock-core",
+    "crates/cc-mock-platform",
+    "crates/cc-contract-tests",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+repository = "https://github.com/magechiu/cc-clash"
+
+[workspace.dependencies]
+# Internal crates (path deps; version kept in lockstep)
+cc-contracts = { path = "crates/cc-contracts" }
+cc-core-api = { path = "crates/cc-core-api" }
+cc-platform-api = { path = "crates/cc-platform-api" }
+cc-core = { path = "crates/cc-core" }
+cc-runtime = { path = "crates/cc-runtime" }
+cc-inbound = { path = "crates/cc-inbound" }
+cc-outbound = { path = "crates/cc-outbound" }
+cc-subscription = { path = "crates/cc-subscription" }
+cc-router = { path = "crates/cc-router" }
+cc-dns = { path = "crates/cc-dns" }
+cc-health = { path = "crates/cc-health" }
+cc-diagnosis = { path = "crates/cc-diagnosis" }
+cc-telemetry = { path = "crates/cc-telemetry" }
+cc-mock-core = { path = "crates/cc-mock-core" }
+cc-mock-platform = { path = "crates/cc-mock-platform" }
+cc-contract-tests = { path = "crates/cc-contract-tests" }
+
+# Third-party
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+schemars = "0.8"
+thiserror = "1"
+async-trait = "0.1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "macros", "time"] }
+futures = "0.3"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"

@@ -1,0 +1,25 @@
+[package]
+name = "cc-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Core API implementation: orchestrates runtime, data-plane and platform."
+
+[dependencies]
+cc-contracts.workspace = true
+cc-core-api.workspace = true
+cc-platform-api.workspace = true
+cc-runtime.workspace = true
+cc-router.workspace = true
+cc-dns.workspace = true
+cc-diagnosis.workspace = true
+cc-health.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+cc-mock-platform.workspace = true
+
+[lints]
+workspace = true

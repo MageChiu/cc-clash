@@ -1,0 +1,112 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The Rust workspace is the enforced gate. Flutter and native platform builds
+# are wired but non-blocking until their toolchains/runners are provisioned
+# (see `continue-on-error` and the notes in each job).
+
+jobs:
+  # ---- Blocking gate: the frozen contracts + core must build and pass tests ----
+  rust:
+    name: rust (build · test · clippy · fmt · schema-drift)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.89.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: fmt
+        run: cargo fmt --all --check
+      - name: clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: test (includes contract tests)
+        run: cargo test --workspace
+      - name: schema drift check
+        run: |
+          cargo run -p cc-contracts --bin export-schemas
+          if ! git diff --quiet -- ../contracts/schemas; then
+            echo "::error::JSON schemas are out of date. Run export-schemas and commit."
+            git --no-pager diff -- ../contracts/schemas
+            exit 1
+          fi
+
+  # ---- Blocking gate: platform adapter crates must conform to the frozen API ----
+  platform-adapters:
+    name: platform adapters (compile against frozen API)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.89.0
+      - uses: Swatinem/rust-cache@v2
+      - name: build all four adapter crates
+        run: |
+          set -e
+          for dir in platform/windows platform/macos platform/android/cc-platform-android platform/ios/cc-platform-ios; do
+            echo "::group::$dir"
+            cargo build --manifest-path "$dir/Cargo.toml"
+            echo "::endgroup::"
+          done
+
+  # ---- Non-blocking until Flutter SDK is provisioned on the runner ----
+  flutter:
+    name: flutter (analyze · test)
+    runs-on: ubuntu-latest
+    continue-on-error: true # TODO: make blocking once Flutter toolchain is set up
+    defaults:
+      run:
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  # ---- Per-platform native build matrix: wired, non-blocking stubs ----
+  platform-windows:
+    name: platform/windows (stub)
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: build cc-platform-windows (when wired)
+        run: echo "TODO wintun/WinInet build + link into Flutter windows runner"
+
+  platform-macos:
+    name: platform/macos (stub)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: build cc-platform-macos + Network Extension (when wired)
+        run: echo "TODO xcodebuild PacketTunnel extension + link static lib"
+
+  platform-android:
+    name: platform/android (stub)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: build cc-platform-android via cargo-ndk (when wired)
+        run: echo "TODO cargo-ndk + Gradle VpnService assemble"
+
+  platform-ios:
+    name: platform/ios (stub)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: build cc-platform-ios + Packet Tunnel (when wired)
+        run: echo "TODO xcodebuild Packet Tunnel extension + link static lib"

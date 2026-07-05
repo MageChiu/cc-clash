@@ -1,0 +1,14 @@
+[package]
+name = "cc-health"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Node latency and health checks."
+
+[dependencies]
+cc-contracts.workspace = true
+async-trait.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,26 @@
+[package]
+name = "cc-platform-ios"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+description = "iOS Platform Adapter (TUN-only via NEPacketTunnelProvider) implementing the frozen Platform Adapter API."
+
+# NOTE: This crate is intentionally standalone — it is NOT a member of the
+# rust/ workspace. It links against the frozen contracts via path deps so the
+# iOS host can be built/cross-compiled independently (e.g. `cargo build
+# --target aarch64-apple-ios`). Keep it out of `rust/Cargo.toml [workspace]`.
+
+[dependencies]
+cc-contracts = { path = "../../../rust/crates/cc-contracts" }
+cc-platform-api = { path = "../../../rust/crates/cc-platform-api" }
+async-trait = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros"] }
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.clippy]
+all = "warn"

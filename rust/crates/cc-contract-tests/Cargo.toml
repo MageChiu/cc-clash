@@ -1,0 +1,29 @@
+[package]
+name = "cc-contract-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Reusable contract-test suites validating any Core/Platform impl against frozen APIs."
+
+[dependencies]
+cc-contracts.workspace = true
+cc-core-api.workspace = true
+cc-platform-api.workspace = true
+async-trait.workspace = true
+
+[dev-dependencies]
+cc-mock-core.workspace = true
+cc-mock-platform.workspace = true
+cc-core.workspace = true
+cc-router.workspace = true
+cc-dns.workspace = true
+cc-diagnosis.workspace = true
+cc-outbound.workspace = true
+cc-subscription.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "cc-core-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Frozen Core API: the control-plane surface the UI drives over FFI."
+
+[dependencies]
+cc-contracts.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

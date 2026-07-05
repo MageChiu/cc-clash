@@ -1,0 +1,498 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Event",
+  "description": "Frozen event envelope. `seq` is strictly increasing per stream.",
+  "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "runtime_state"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/RuntimeState"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "node_health"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/NodeHealth"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "traffic_stat"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/TrafficStat"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "log"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "level",
+            "message",
+            "target"
+          ],
+          "properties": {
+            "level": {
+              "$ref": "#/definitions/LogLevel"
+            },
+            "message": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "connection_opened"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "conn_id",
+            "host",
+            "outbound",
+            "rule"
+          ],
+          "properties": {
+            "conn_id": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0.0
+            },
+            "host": {
+              "type": "string"
+            },
+            "outbound": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "connection_closed"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "conn_id",
+            "down_bytes",
+            "up_bytes"
+          ],
+          "properties": {
+            "conn_id": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0.0
+            },
+            "down_bytes": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0.0
+            },
+            "up_bytes": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "diagnosis_step"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/DiagnosisStep"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "platform_network_change"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "available"
+          ],
+          "properties": {
+            "available": {
+              "type": "boolean"
+            },
+            "interface": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "error"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/CcError"
+        }
+      }
+    }
+  ],
+  "required": [
+    "seq",
+    "ts_ms"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "ts_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    }
+  },
+  "definitions": {
+    "CcError": {
+      "description": "The canonical error carried across every layer and the FFI boundary.",
+      "type": "object",
+      "required": [
+        "code",
+        "domain",
+        "message",
+        "retriable"
+      ],
+      "properties": {
+        "cause": {
+          "description": "Optional lower-level cause, already mapped into the taxonomy.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CcError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "description": "Stable numeric code within the owning domain's range.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "domain": {
+          "description": "Owning domain (must contain `code`).",
+          "allOf": [
+            {
+              "$ref": "#/definitions/ErrorDomain"
+            }
+          ]
+        },
+        "message": {
+          "description": "Human-readable message. Not stable; for display/log only.",
+          "type": "string"
+        },
+        "retriable": {
+          "description": "Whether retrying the same operation may succeed.",
+          "type": "boolean"
+        }
+      }
+    },
+    "DiagnosisStep": {
+      "description": "One step in a diagnosis pipeline.",
+      "type": "object",
+      "required": [
+        "index",
+        "name",
+        "ok",
+        "session_id",
+        "terminal"
+      ],
+      "properties": {
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "index": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "name": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "terminal": {
+          "description": "True on the terminal step of a session; carries the overall verdict.",
+          "type": "boolean"
+        }
+      }
+    },
+    "ErrorDomain": {
+      "description": "Stable error domains. The discriminant base is the `1xxx..9xxx` range start.",
+      "oneOf": [
+        {
+          "description": "1xxx — config / profile parsing & validation.",
+          "type": "string",
+          "enum": [
+            "config"
+          ]
+        },
+        {
+          "description": "2xxx — subscription fetch / parse / normalize.",
+          "type": "string",
+          "enum": [
+            "subscription"
+          ]
+        },
+        {
+          "description": "3xxx — runtime / core lifecycle.",
+          "type": "string",
+          "enum": [
+            "runtime"
+          ]
+        },
+        {
+          "description": "4xxx — inbound listeners / TUN stack.",
+          "type": "string",
+          "enum": [
+            "inbound"
+          ]
+        },
+        {
+          "description": "5xxx — outbound protocol adapters.",
+          "type": "string",
+          "enum": [
+            "outbound"
+          ]
+        },
+        {
+          "description": "6xxx — router / rule engine.",
+          "type": "string",
+          "enum": [
+            "router"
+          ]
+        },
+        {
+          "description": "7xxx — DNS resolution.",
+          "type": "string",
+          "enum": [
+            "dns"
+          ]
+        },
+        {
+          "description": "8xxx — platform adapters.",
+          "type": "string",
+          "enum": [
+            "platform"
+          ]
+        },
+        {
+          "description": "9xxx — FFI / bridge boundary.",
+          "type": "string",
+          "enum": [
+            "ffi"
+          ]
+        }
+      ]
+    },
+    "LogLevel": {
+      "description": "Log severity for `Log` events.",
+      "type": "string",
+      "enum": [
+        "trace",
+        "debug",
+        "info",
+        "warn",
+        "error"
+      ]
+    },
+    "NodeHealth": {
+      "description": "Health result for a node.",
+      "type": "object",
+      "required": [
+        "node_id",
+        "reachable"
+      ],
+      "properties": {
+        "latency_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "node_id": {
+          "type": "string"
+        },
+        "reachable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "RuntimeState": {
+      "description": "Runtime lifecycle states (ARCHITECTURE.md §8).",
+      "type": "string",
+      "enum": [
+        "idle",
+        "loading",
+        "ready",
+        "starting",
+        "running",
+        "stopping",
+        "faulted"
+      ]
+    },
+    "TrafficStat": {
+      "description": "A traffic counter snapshot.",
+      "type": "object",
+      "required": [
+        "active_connections",
+        "down_bps",
+        "down_bytes",
+        "up_bps",
+        "up_bytes"
+      ],
+      "properties": {
+        "active_connections": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "down_bps": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "down_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "up_bps": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "up_bytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        }
+      }
+    }
+  }
+}

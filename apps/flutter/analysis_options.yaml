@@ -1,0 +1,12 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "lib/core/ffi/generated/**" # frb-generated, absent until codegen runs
+
+linter:
+  rules:
+    prefer_final_locals: true
+    avoid_print: true

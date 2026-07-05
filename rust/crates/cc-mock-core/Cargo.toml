@@ -1,0 +1,17 @@
+[package]
+name = "cc-mock-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Mock Core implementing the frozen Core API for UI and contract testing."
+
+[dependencies]
+cc-contracts.workspace = true
+cc-core-api.workspace = true
+cc-runtime.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

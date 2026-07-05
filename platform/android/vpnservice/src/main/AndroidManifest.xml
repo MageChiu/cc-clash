@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AndroidManifest stub for the cc-clash VpnService module (Phase 1).
+
+  This is a partial manifest fragment: only the pieces the VpnService needs.
+  The Flutter application's real manifest (in the app module) merges this and
+  supplies <application> attributes, launcher activity, etc.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="net.ccclash.vpn">
+
+    <!-- Required so the app can foreground a VPN session. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+
+        <!--
+          The VpnService MUST be guarded by BIND_VPN_SERVICE so only the system
+          can bind it, and it MUST declare the VpnService intent-filter so the
+          OS routes the "prepare/consent" flow to it.
+        -->
+        <service
+            android:name="net.ccclash.vpn.CcVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="systemExempted"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+    </application>
+
+</manifest>

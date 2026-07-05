@@ -1,0 +1,19 @@
+[package]
+name = "cc-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "FFI boundary wrapping the Core API for Flutter (flutter_rust_bridge)."
+
+[dependencies]
+cc-contracts.workspace = true
+cc-core-api.workspace = true
+cc-core.workspace = true
+cc-mock-core.workspace = true
+cc-mock-platform.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

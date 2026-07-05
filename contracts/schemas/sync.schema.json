@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SyncMeta",
+  "description": "Sync metadata embedded in every Profile.",
+  "type": "object",
+  "required": [
+    "device_id",
+    "origin",
+    "rev",
+    "updated_at"
+  ],
+  "properties": {
+    "device_id": {
+      "description": "Stable id of the device that produced this revision.",
+      "type": "string"
+    },
+    "origin": {
+      "description": "Where this profile revision originated.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/SyncOrigin"
+        }
+      ]
+    },
+    "rev": {
+      "description": "Monotonic revision, incremented on each local edit.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "updated_at": {
+      "description": "Last local modification time (ms since epoch).",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    }
+  },
+  "definitions": {
+    "SyncOrigin": {
+      "type": "string",
+      "enum": [
+        "local",
+        "remote",
+        "merged"
+      ]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+name: cc_clash
+description: cc-clash — cross-platform Clash-like proxy / VPN client (Flutter shell).
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Core <-> UI boundary. Generated bindings wrap rust/crates/cc-ffi (frozen).
+  flutter_rust_bridge: ^2.0.0
+  # State management for the unified state model.
+  flutter_riverpod: ^2.5.0
+  # JSON (de)serialization of the frozen schema types.
+  json_annotation: ^4.9.0
+  freezed_annotation: ^2.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  build_runner: ^2.4.0
+  freezed: ^2.5.0
+  json_serializable: ^6.8.0
+
+flutter:
+  uses-material-design: true

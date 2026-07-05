@@ -1,0 +1,31 @@
+[package]
+name = "cc-platform-android"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+description = "Android Platform Adapter (VpnService / TUN-only) implementing the frozen Platform Adapter API."
+publish = false
+
+# Standalone crate: NOT a member of the main `rust/` workspace. It is built for
+# Android targets (aarch64/armv7/x86_64-linux-android) via `cargo-ndk` and linked
+# into the Flutter app over flutter_rust_bridge (JNI). See ../NOTES.md.
+
+[lib]
+# `cdylib` is what the JNI/flutter_rust_bridge layer loads on-device.
+# `rlib` keeps it usable from host-side unit tests without the NDK.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+cc-contracts = { path = "../../../rust/crates/cc-contracts" }
+cc-platform-api = { path = "../../../rust/crates/cc-platform-api" }
+async-trait = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros"] }
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.clippy]
+all = "warn"

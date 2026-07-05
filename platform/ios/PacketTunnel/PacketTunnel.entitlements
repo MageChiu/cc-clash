@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PacketTunnel.entitlements — cc-clash iOS Packet Tunnel extension (Phase-1 stub).
+
+  Grants the Network Extension packet-tunnel capability and the shared App Group
+  used to pass configuration/state between the containing app and this
+  extension. The App Group id MUST match the container app's entitlements (see
+  NOTES.md "App Group convention"). Placeholder id below — real provisioning is
+  NOT configured. See README "Known limitations (Phase 1)".
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>com.apple.developer.networking.networkextension</key>
+    <array>
+        <string>packet-tunnel-provider</string>
+    </array>
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.magechiu.ccclash</string>
+    </array>
+</dict>
+</plist>

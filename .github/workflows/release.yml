@@ -1,0 +1,37 @@
+name: release
+
+# Release + auto-update pipeline (Release Agent). Stubbed until signing keys,
+# notarization credentials and store API keys are provisioned as secrets. The
+# auto-update feed contract is defined here so clients can be built against it
+# from day one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semver to release (e.g. 0.2.0)"
+        required: true
+
+jobs:
+  build-artifacts:
+    name: build ${{ matrix.target }} (stub)
+    strategy:
+      matrix:
+        target: [windows, macos, android, ios]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: build & sign ${{ matrix.target }}
+        run: echo "TODO build cc-clash for ${{ matrix.target }}, sign, and stage artifact"
+
+  publish-update-feed:
+    name: publish auto-update feed (stub)
+    needs: build-artifacts
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: emit appcast/update.json
+        run: |
+          echo "TODO publish update feed per ci/release/UPDATE_FEED.md contract"
