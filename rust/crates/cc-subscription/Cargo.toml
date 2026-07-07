@@ -9,6 +9,15 @@ description = "Subscription parsing/normalization into a canonical Profile."
 [dependencies]
 cc-contracts.workspace = true
 async-trait.workspace = true
+serde = { workspace = true }
+serde_json.workspace = true
+serde_yaml = "0.9"
+base64 = "0.22"
+urlencoding = "2"
+
+[dev-dependencies]
+tokio.workspace = true
+base64 = "0.22"
 
 [lints]
 workspace = true

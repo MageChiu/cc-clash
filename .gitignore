@@ -2,6 +2,9 @@
 /rust/target/
 **/target/
 
+# release output
+/dist/
+
 # flutter / dart
 apps/flutter/.dart_tool/
 apps/flutter/build/
