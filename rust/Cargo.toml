@@ -15,6 +15,7 @@ members = [
     "crates/cc-diagnosis",
     "crates/cc-telemetry",
     "crates/cc-ffi",
+    "crates/cc-controller",
     "crates/cc-mock-core",
     "crates/cc-mock-platform",
     "crates/cc-contract-tests",
@@ -42,6 +43,7 @@ cc-dns = { path = "crates/cc-dns" }
 cc-health = { path = "crates/cc-health" }
 cc-diagnosis = { path = "crates/cc-diagnosis" }
 cc-telemetry = { path = "crates/cc-telemetry" }
+cc-controller = { path = "crates/cc-controller" }
 cc-mock-core = { path = "crates/cc-mock-core" }
 cc-mock-platform = { path = "crates/cc-mock-platform" }
 cc-contract-tests = { path = "crates/cc-contract-tests" }
@@ -52,7 +54,7 @@ serde_json = "1"
 schemars = "0.8"
 thiserror = "1"
 async-trait = "0.1"
-tokio = { version = "1", features = ["rt-multi-thread", "sync", "macros", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "macros", "time", "net", "io-util"] }
 futures = "0.3"
 
 [workspace.lints.rust]

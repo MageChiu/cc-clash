@@ -6,12 +6,19 @@ rust-version.workspace = true
 license.workspace = true
 description = "FFI boundary wrapping the Core API for Flutter (flutter_rust_bridge)."
 
+[lib]
+# staticlib -> iOS/macOS (.a linked into the app / Packet Tunnel extension)
+# cdylib    -> Windows (.dll), Android (.so via cargo-ndk), Linux (.so)
+# rlib      -> keep usable as a normal Rust dependency + for tests
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [dependencies]
 cc-contracts.workspace = true
 cc-core-api.workspace = true
 cc-core.workspace = true
 cc-mock-core.workspace = true
 cc-mock-platform.workspace = true
+cc-subscription.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 

@@ -9,6 +9,7 @@ description = "Inbound listeners (mixed/HTTP/SOCKS) and TUN stack entry."
 [dependencies]
 cc-contracts.workspace = true
 async-trait.workspace = true
+tokio.workspace = true
 
 [lints]
 workspace = true

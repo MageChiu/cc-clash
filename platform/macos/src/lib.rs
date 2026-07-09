@@ -27,6 +27,8 @@ use cc_platform_api::{
     NetworkState, PlatformAdapter, PlatformCapabilities, ProxyEndpoint, TunHandle,
 };
 
+pub mod sysproxy;
+
 /// Platform error codes owned by this crate (subset of `8000..=8999`).
 ///
 /// Kept as named constants so log/telemetry consumers get stable identifiers
@@ -102,30 +104,24 @@ impl PlatformAdapter for MacosPlatform {
         let _ = endpoint;
         #[cfg(target_os = "macos")]
         {
-            // TODO(phase-2): open an `SCDynamicStore` session and write the
-            // proxy keys for the primary service, e.g.
-            //   State:/Network/Global/Proxies -> {
-            //     HTTPEnable = 1; HTTPProxy = endpoint.host; HTTPPort = endpoint.port;
-            //     HTTPSEnable = endpoint.cover_https; HTTPSProxy/HTTPSPort likewise;
-            //     SOCKSEnable when cover_https; ExceptionsList for LAN/localhost;
-            //   }
-            // Requires admin authorization; fallback path shells out to
-            //   `networksetup -setwebproxy <service> <host> <port>` (+ -setsecurewebproxy).
-            // Map any failure to platform_err(codes::SET_PROXY_FAILED, ...).
+            // Real path: drive `networksetup` on the primary network service.
+            // Argument construction lives in `sysproxy` and is unit-tested; here
+            // we only execute it. Maps failures to codes::SET_PROXY_FAILED.
+            return sysproxy::exec::apply(endpoint);
         }
-        // Portable stub: pretend the proxy was applied.
+        // Portable stub (non-macOS hosts): pretend the proxy was applied.
+        #[allow(unreachable_code)]
         Ok(())
     }
 
     async fn clear_system_proxy(&self) -> CcResult<()> {
         #[cfg(target_os = "macos")]
         {
-            // TODO(phase-2): reset the same SCDynamicStore proxy keys to
-            // disabled (HTTPEnable = 0, HTTPSEnable = 0, SOCKSEnable = 0), or
-            //   `networksetup -setwebproxystate <service> off` (+ secure/socks).
-            // Only clear settings this process installed. Map failures to
-            // platform_err(codes::CLEAR_PROXY_FAILED, ...).
+            // Real path: turn web/secure/socks proxy state off on the primary
+            // service. Maps failures to codes::SET_PROXY_FAILED.
+            return sysproxy::exec::clear();
         }
+        #[allow(unreachable_code)]
         Ok(())
     }
 
@@ -222,13 +218,10 @@ mod tests {
         let p = MacosPlatform::with_app_group("group.dev.ccclash.app.tunnel");
         assert_eq!(p.app_group(), Some("group.dev.ccclash.app.tunnel"));
 
-        let ep = ProxyEndpoint {
-            host: "127.0.0.1".into(),
-            port: 7890,
-            cover_https: true,
-        };
-        p.set_system_proxy(&ep).await.unwrap();
-        p.clear_system_proxy().await.unwrap();
+        // NOTE: `set_system_proxy`/`clear_system_proxy` are intentionally NOT
+        // exercised here — on macOS they drive the real `networksetup` and would
+        // mutate the host's actual proxy settings. That path is covered by the
+        // pure argument-builder unit tests in `sysproxy::tests` instead.
 
         let tun = p.open_tun(1500).await.unwrap();
         assert_eq!(tun.raw, -1);

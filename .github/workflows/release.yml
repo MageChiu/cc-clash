@@ -1,9 +1,10 @@
 name: release
 
-# Release + auto-update pipeline (Release Agent). Stubbed until signing keys,
-# notarization credentials and store API keys are provisioned as secrets. The
-# auto-update feed contract is defined here so clients can be built against it
-# from day one.
+# Release + auto-update pipeline (Release Agent). Builds real artifacts via the
+# scripts/ entrypoints on the correct runner OS per target. Signing /
+# notarization / store upload are secret-gated and marked TODO until the
+# corresponding secrets are provisioned. The auto-update feed contract
+# (ci/release/UPDATE_FEED.md) is frozen so clients build against it from day one.
 
 on:
   workflow_dispatch:
@@ -14,24 +15,64 @@ on:
 
 jobs:
   build-artifacts:
-    name: build ${{ matrix.target }} (stub)
+    name: build ${{ matrix.target }}
     strategy:
+      fail-fast: false
       matrix:
-        target: [windows, macos, android, ios]
-    runs-on: ubuntu-latest
-    continue-on-error: true
+        include:
+          - target: macos
+            os: macos-latest
+          - target: ios
+            os: macos-latest
+          - target: android
+            os: ubuntu-latest
+          - target: windows
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: build & sign ${{ matrix.target }}
-        run: echo "TODO build cc-clash for ${{ matrix.target }}, sign, and stage artifact"
+      - uses: dtolnay/rust-toolchain@1.89.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install cargo-ndk (android)
+        if: matrix.target == 'android'
+        run: cargo install cargo-ndk
+      - name: Build app bundle
+        shell: bash
+        run: BUILD_PROFILE=release ./scripts/build-app.sh ${{ matrix.target }}
+      # TODO(secrets): sign & notarize/upload here.
+      #   macOS:   codesign + xcrun notarytool submit + staple
+      #   iOS:     xcodebuild archive + upload to App Store Connect
+      #   android: apksigner / Play App Signing + upload .aab
+      #   windows: signtool (EV cert) + package .msix
+      - name: Stage checksums
+        shell: bash
+        run: |
+          if command -v shasum >/dev/null; then HASH="shasum -a 256"; else HASH="sha256sum"; fi
+          find dist/app -type f -exec $HASH {} \; > "dist/SHA256SUMS-${{ github.event.inputs.version }}-${{ matrix.target }}.txt" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cc-clash-${{ matrix.target }}-${{ github.event.inputs.version }}
+          path: dist/
+          if-no-files-found: warn
 
   publish-update-feed:
-    name: publish auto-update feed (stub)
+    name: publish auto-update feed
     needs: build-artifacts
     runs-on: ubuntu-latest
-    continue-on-error: true
+    continue-on-error: true # until hosting + secrets are configured
     steps:
       - uses: actions/checkout@v4
-      - name: emit appcast/update.json
+      - uses: actions/download-artifact@v4
+        with:
+          path: staged
+      # TODO(secrets): generate update.json from the staged SHA256SUMS per
+      # ci/release/UPDATE_FEED.md and publish to the release hosting bucket/CDN.
+      - name: Emit update feed (contract check)
         run: |
-          echo "TODO publish update feed per ci/release/UPDATE_FEED.md contract"
+          echo "Building update.json per ci/release/UPDATE_FEED.md for ${{ github.event.inputs.version }}"
+          ls -R staged || true

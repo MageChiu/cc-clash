@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'core/ffi/cc_bridge.dart';
 import 'core/ffi/mock_cc_bridge.dart';
 import 'core/state/app_controller.dart';
-import 'features/dashboard/dashboard_screen.dart';
+import 'features/shell/dashboard_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +32,8 @@ class CcClashApp extends StatelessWidget {
     return MaterialApp(
       title: 'cc-clash',
       theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
-      home: DashboardScreen(controller: controller),
+      darkTheme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true, brightness: Brightness.dark),
+      home: DashboardShell(controller: controller),
     );
   }
 }

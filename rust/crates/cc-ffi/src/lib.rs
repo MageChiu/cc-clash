@@ -14,7 +14,7 @@
 use std::sync::Arc;
 use std::sync::OnceLock;
 
-use cc_contracts::{CcError, ErrorDomain, Event, Profile};
+use cc_contracts::{CcError, ErrorDomain, Event, OutboundMode, Profile};
 use cc_core_api::{CoreApi, EventSubscription};
 use tokio::runtime::Runtime;
 use tokio::sync::Mutex;
@@ -144,6 +144,161 @@ pub fn cc_run_diagnosis() -> Result<String, String> {
     let b = bridge()?;
     b.rt.block_on(async { b.core.run_diagnosis().await })
         .map_err(err_json)
+}
+
+// ---- Subscription import (Subscription Compatibility Agent) ----
+
+/// Parse raw subscription `content` (Clash YAML / Base64 / SIP002) into a
+/// canonical [`Profile`] JSON, WITHOUT loading it. `source` is the origin label
+/// (e.g. a URL), `format` is "auto" | "clash" | "base64". Lets the UI preview /
+/// validate a subscription and surface precise parse errors before committing.
+pub fn cc_parse_subscription(
+    content: String,
+    source: String,
+    format: String,
+) -> Result<String, String> {
+    let profile = parse_subscription(&content, &source, &format)?;
+    serde_json::to_string(&profile).map_err(|e| ffi_err(format!("serialize profile: {e}")))
+}
+
+/// Parse raw subscription `content` and load the resulting profile into the
+/// core (equivalent to `cc_parse_subscription` followed by `cc_load_profile`).
+/// Returns the canonical profile JSON on success.
+pub fn cc_import_subscription(
+    content: String,
+    source: String,
+    format: String,
+) -> Result<String, String> {
+    let profile = parse_subscription(&content, &source, &format)?;
+    let json = serde_json::to_string(&profile).map_err(|e| ffi_err(format!("serialize: {e}")))?;
+    let b = bridge()?;
+    b.rt.block_on(async { b.core.load_profile(profile).await })
+        .map_err(err_json)?;
+    Ok(json)
+}
+
+/// Shared subscription parsing used by parse/import. Not exported.
+fn parse_subscription(content: &str, source: &str, format: &str) -> Result<Profile, String> {
+    use cc_subscription::{DefaultSubscriptionParser, RawSubscription, SubscriptionParser};
+    let raw = RawSubscription {
+        source: source.to_string(),
+        bytes: content.as_bytes().to_vec(),
+        format: if format.is_empty() {
+            "auto".into()
+        } else {
+            format.to_string()
+        },
+    };
+    let now = now_ms();
+    let b = bridge()?;
+    b.rt.block_on(async { DefaultSubscriptionParser.parse(&raw, now).await })
+        .map_err(err_json)
+}
+
+/// Milliseconds since the Unix epoch (subscription timestamps).
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+// ---- Clash External Controller surface (JSON strings across the boundary) ----
+
+/// All proxies and groups as JSON (Clash `GET /proxies` shape:
+/// `{"proxies": {name: ProxyInfo, ...}}`).
+pub fn cc_proxies() -> Result<String, String> {
+    let b = bridge()?;
+    let resp =
+        b.rt.block_on(async { b.core.proxies().await })
+            .map_err(err_json)?;
+    serde_json::to_string(&resp).map_err(|e| ffi_err(format!("serialize proxies: {e}")))
+}
+
+/// Measure a single proxy/group delay. Returns the delay in ms as a JSON number
+/// string; on failure returns a JSON error object.
+pub fn cc_test_delay(name: String, test_url: String, timeout_ms: u32) -> Result<String, String> {
+    let b = bridge()?;
+    let delay =
+        b.rt.block_on(async { b.core.test_delay(&name, &test_url, timeout_ms).await })
+            .map_err(err_json)?;
+    Ok(serde_json::json!({ "delay": delay }).to_string())
+}
+
+/// Live connections + cumulative totals as JSON (Clash `GET /connections`).
+pub fn cc_connections() -> Result<String, String> {
+    let b = bridge()?;
+    let snap =
+        b.rt.block_on(async { b.core.connections().await })
+            .map_err(err_json)?;
+    serde_json::to_string(&snap).map_err(|e| ffi_err(format!("serialize connections: {e}")))
+}
+
+/// Close one live connection by id (Clash `DELETE /connections/:id`).
+pub fn cc_close_connection(id: String) -> Result<(), String> {
+    let b = bridge()?;
+    b.rt.block_on(async { b.core.close_connection(&id).await })
+        .map_err(err_json)
+}
+
+/// Close all live connections (Clash `DELETE /connections`).
+pub fn cc_close_all_connections() -> Result<(), String> {
+    let b = bridge()?;
+    b.rt.block_on(async { b.core.close_all_connections().await })
+        .map_err(err_json)
+}
+
+/// Get the current outbound mode as `"rule"|"global"|"direct"`.
+pub fn cc_get_mode() -> Result<String, String> {
+    let b = bridge()?;
+    let mode =
+        b.rt.block_on(async { b.core.get_mode().await })
+            .map_err(err_json)?;
+    Ok(serde_json::json!({ "mode": mode_str(mode) }).to_string())
+}
+
+/// Set the outbound mode from `"rule"|"global"|"direct"`.
+pub fn cc_set_mode(mode: String) -> Result<(), String> {
+    let b = bridge()?;
+    let parsed = parse_mode(&mode)
+        .ok_or_else(|| ffi_err(format!("invalid mode: {mode} (want rule|global|direct)")))?;
+    b.rt.block_on(async { b.core.set_mode(parsed).await })
+        .map_err(err_json)
+}
+
+/// The active ruleset as JSON (Clash `GET /rules` shape: `{"rules": [...]}`).
+pub fn cc_rules() -> Result<String, String> {
+    let b = bridge()?;
+    let rules =
+        b.rt.block_on(async { b.core.rules().await })
+            .map_err(err_json)?;
+    Ok(serde_json::json!({ "rules": rules }).to_string())
+}
+
+/// Core version as JSON (Clash `GET /version`).
+pub fn cc_version() -> Result<String, String> {
+    let b = bridge()?;
+    let v =
+        b.rt.block_on(async { b.core.version().await })
+            .map_err(err_json)?;
+    serde_json::to_string(&v).map_err(|e| ffi_err(format!("serialize version: {e}")))
+}
+
+fn mode_str(m: OutboundMode) -> &'static str {
+    match m {
+        OutboundMode::Rule => "rule",
+        OutboundMode::Global => "global",
+        OutboundMode::Direct => "direct",
+    }
+}
+
+fn parse_mode(s: &str) -> Option<OutboundMode> {
+    match s.to_ascii_lowercase().as_str() {
+        "rule" => Some(OutboundMode::Rule),
+        "global" => Some(OutboundMode::Global),
+        "direct" => Some(OutboundMode::Direct),
+        _ => None,
+    }
 }
 
 fn err_json(e: CcError) -> String {
